@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Logiciel interne – Suivi des casiers & visites</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{
+  --bg:#f6f7fb;--card:#fff;--border:#dfe2ea;--muted:#667085;--text:#1f2937;
+  --accent:#4f46e5;--accent-2:#4338ca;--danger:#b00020;--ok:#13795b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.wrap{max-width:600px;margin:0 auto;padding:8px}
+header{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;align-items:center;gap:8px}
+.pill{background:var(--accent);color:#fff;padding:4px 8px;border-radius:999px;font-weight:700;font-size:12px}
+h1{font-size:16px;margin:0;flex:1}
+main{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px}
+.row{display:flex;flex-direction:column;margin:8px 0}
+label{font-size:12px;letter-spacing:.3px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:4px}
+input,textarea,button,select{font-size:16px}
+input,textarea,select{width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;background:#fff}
+textarea{min-height:80px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(79,70,229,.15)}
+.cmds{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button{flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid var(--border);font-weight:700;cursor:pointer;transition:transform .05s ease, box-shadow .2s}
+button:hover{box-shadow:0 4px 12px rgba(0,0,0,.08)}
+button:active{transform:translateY(1px)}
+.primary{background:var(--accent);border-color:var(--accent-2);color:#fff}
+.danger{background:#fff1f2;color:var(--danger);border-color:#ffd6db}
+.ok{background:#e8fff7;color:var(--ok);border-color:#bdf0df}
+.status{font-size:13px;color:var(--muted);margin-top:8px}
+.counter{font-weight:800;color:var(--accent)}
+.search{display:flex;gap:6px;margin-bottom:8px}
+.search input{flex:1}
+.visites h3{margin:0 0 4px 0;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+ol{margin:0;padding-left:16px}
+.visit-entry{margin-bottom:6px;padding:4px;background:#f9f9f9;border-radius:6px;font-size:14px;line-height:1.3}
+.visit-buttons{display:flex;gap:4px;margin-top:2px}
+.visit-buttons button{flex:1;font-size:14px;padding:6px}
+.readonly{background:#fafafa}
+footer{margin-top:12px;font-size:12px;color:var(--muted);text-align:center}
+.small{font-size:12px;color:var(--muted)}
+@media(min-width:601px){main{flex-direction:row;gap:16px}.card{flex:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="pill">Interne</span>
+  <h1>Suivi des casiers & visites</h1>
+</header>
+
+<main>
+<section class="card">
+  <div class="row"><label for="id">ID (auto)</label><input id="id" type="text" disabled class="readonly"></div>
+  <div class="row"><label for="nom">Nom</label><input id="nom" type="text" placeholder="Durand"></div>
+  <div class="row"><label for="prenom">Prénom</label><input id="prenom" type="text" placeholder="Sophie"></div>
+  <div class="row"><label for="casier">N° de casier</label><input id="casier" type="text" inputmode="numeric" placeholder="1234"></div>
+  <div class="row"><label for="commentaire">Commentaire</label><textarea id="commentaire" placeholder="Remarques internes…"></textarea></div>
+  <div class="cmds">
+    <button id="btnNew">Nouveau</button>
+    <button id="btnSave" class="primary">Enregistrer</button>
+    <button id="btnDelete" class="danger">Supprimer</button>
+  </div>
+  <div class="cmds">
+    <button id="btnPrev">◀ Précédent</button>
+    <button id="btnNext">Suivant ▶</button>
+  </div>
+  <div class="status"><span class="counter" id="counter">0 / 0</span> — <span id="msg"></span></div>
+</section>
+
+<aside class="card">
+  <div class="search">
+    <input id="q" type="search" placeholder="Rechercher (nom, prénom, casier)…">
+    <button id="btnSearch">Rechercher</button>
+  </div>
+
+  <div class="row">
+    <label for="operator">Opérateur validant</label>
+    <select id="operator">
+      <option value="Dorian">Dorian</option>
+      <option value="Extra">Extra</option>
+      <option value="Azouz">Azouz</option>
+      <option value="Sandy">Sandy</option>
+    </select>
+  </div>
+
+  <div class="visites">
+    <h3>4 dernières visites (non modifiables)</h3>
+    <ol id="visitesList"></ol>
+    <button id="btnAddVisit" class="ok">Enregistrer une visite</button>
+    <p class="small">Chaque visite affiche le n° de casier et l'opérateur. Boutons Interdit/Avertissement avec compteur inclus.</p>
+  </div>
+
+  <hr style="border:none;border-top:1px solid var(--border);margin:12px 0">
+
+  <div class="cmds">
+    <button id="btnExport">Exporter JSON</button>
+    <button id="btnImport">Importer JSON</button>
+    <button id="btnReset" class="danger">Réinitialiser</button>
+  </div>
+</aside>
+</main>
+
+<footer>
+Fonctionne 100% hors-ligne (localStorage). Sur iPhone, utilisez "Ajouter à l’écran d’accueil" pour l’ouvrir comme une app.
+</footer>
+</div>
+
+<script>
+(function(){
+const STORAGE_KEY='app_casiers_visites_v4';
+let records=load(); let index=records.length?0:-1;
+const $=id=>document.getElementById(id);
+const idEl=$('id'), nomEl=$('nom'), prenomEl=$('prenom'), casierEl=$('casier'), comEl=$('commentaire');
+const counter=$('counter'), msg=$('msg'), visitesList=$('visitesList'), q=$('q'), operator=$('operator');
+
+function load(){ try{ const raw=localStorage.getItem(STORAGE_KEY); return raw?JSON.parse(raw):[];}catch(e){return[];}}
+function saveAll(){localStorage.setItem(STORAGE_KEY,JSON.stringify(records)); refreshCounter();}
+function autoId(){ return String(records.reduce((m,r)=>Math.max(m, Number(r.id)||0),0)+1);}
+function nowParisISO(){try{const fmt=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',dateStyle:'short',timeStyle:'medium'});return fmt.format(new Date());}catch(e){return new Date().toLocaleString('fr-FR');}}
+function showStatus(text,ok=true){msg.style.color=ok?'#13795b':'#b00020'; msg.textContent=text; setTimeout(()=>msg.textContent='',2500);}
+function refreshCounter(){ const total=records.length; counter.textContent=total?(index+1)+' / '+total:'0 / 0';}
+function clearForm(){idEl.value='(nouveau)'; nomEl.value=''; prenomEl.value=''; casierEl.value=''; comEl.value=''; operator.value='Dorian'; renderVisites([]);}
+function fillForm(r){idEl.value=r.id; nomEl.value=r.nom||''; prenomEl.value=r.prenom||''; casierEl.value=r.casier||''; comEl.value=r.commentaire||''; operator.value=r.lastOperator||'Dorian'; renderVisites(r.visites||[]);}
+function readForm(){ return { id:(idEl.value&&idEl.value!=='(nouveau)')?idEl.value:autoId(), nom:nomEl.value.trim(), prenom:prenomEl.value.trim(), casier:casierEl.value.trim(), commentaire:comEl.value.trim(), lastOperator:operator.value, visites:(index>=0&&records[index])?(records[index].visites||[]):[] };}
+
+function renderVisites(all){
+  const last4=[...all].slice(-4).reverse();
+  visitesList.innerHTML='';
+  if(!last4.length){ let li=document.createElement('li'); li.textContent='Aucune visite enregistrée.'; visitesList.appendChild(li); return;}
+  last4.forEach((v,i)=>{
+    const li=document.createElement('li'); li.className='visit-entry';
+    li.dataset.idx=i;
+    li.innerHTML=`${v.text} (Opérateur: ${v.operator}) <div class="visit-buttons">
+      <button class="interdit">Interdit (<span class="cnt">${v.interdit||0}</span>)</button>
+      <button class="avertissement">Avertissement (<span class="cnt">${v.avertissement||0}</span>)</button>
+    </div>`;
+    visitesList.appendChild(li);
+  });
+  // add event listeners for buttons
+  visitesList.querySelectorAll('.interdit').forEach((b,i)=>{
+    b.onclick=()=>{last4[i].interdit=(last4[i].interdit||0)+1; renderVisites(records[index].visites); saveAll();};
+  });
+  visitesList.querySelectorAll('.avertissement').forEach((b,i)=>{
+    b.onclick=()=>{last4[i].avertissement=(last4[i].avertissement||0)+1; renderVisites(records[index].visites); saveAll();};
+  });
+}
+
+function showCurrent(){ if(index>=0&&records[index]) fillForm(records[index]); else clearForm(); refreshCounter(); }
+
+// initial
+if(!records.length){ records.push({id:'1',nom:'Durand',prenom:'Sophie',casier:'1234',commentaire:'Exemple de fiche.',lastOperator:'Dorian',visites:[{text:'Casier 1234 — 29/09/2025 09:00:12',operator:'Dorian',interdit:0,avertissement:0} ]}); index=0; saveAll(); }
+showCurrent();
+
+function parseDateFromEntry(text){ try{ const parts=text.split('—'); if(parts.length<2) return new Date(); const dstr=parts[1].trim().split('/').reverse().join('/'); return new Date(dstr);}catch(e){return new Date();}}
+
+// buttons
+$('btnNew').addEventListener('click',()=>{index=-1; clearForm(); refreshCounter();});
+$('btnSave').addEventListener('click',()=>{ const rec=readForm(); if(!rec.nom||!rec.prenom){showStatus('Nom et prénom requis.',false); return;} if(index===-1){records.push(rec); index=records.length-1;}else{records[index]=rec;} saveAll(); showCurrent(); showStatus('Fiche enregistrée.');});
+$('btnDelete').addEventListener('click',()=>{if(index<0||!records.length)return;if(!confirm('Supprimer cette fiche ?'))return;records.splice(index,1);if(index>=records.length)index=records.length-1;saveAll();showCurrent();showStatus('Fiche supprimée.');});
+$('btnPrev').addEventListener('click',()=>{if(!records.length)return;index=(index-1+records.length)%records.length;showCurrent();});
+$('btnNext').addEventListener('click',()=>{if(!records.length)return;index=(index+1)%records.length;showCurrent();});
+$('btnSearch').addEventListener('click',()=>{ const term=(q.value||'').trim().toLowerCase(); if(!term){showStatus('Saisir un terme.',false); return;} const i=records.findIndex(r=>(r.nom||'').toLowerCase().includes(term)||(r.prenom||'').toLowerCase().includes(term)||(r.casier||'').toLowerCase().includes(term)); if(i===-1){showStatus('Aucun résultat.',false); return;} index=i; showCurrent(); showStatus('Fiche trouvée.');});
+
+$('btnAddVisit').addEventListener('click',()=>{
+if(index<0){showStatus('Enregistrez la fiche d\'abord.',false); return;}
+const stamp=nowParisISO(); const casier=records[index].casier||'N/A'; const op=operator.value;
+const entry={text:`Casier ${casier} — ${stamp}`,operator:op,interdit:0,avertissement:0};
+if(casier && casier!=='N/A'){
+  const now=new Date();
+  records.forEach((r,i)=>{if(i!==index && r.casier===casier && r.visites && r.visites.length){const lastVisit=r.visites[r.visites.length-1];const d=parseDateFromEntry(lastVisit.text);if(d && (now-d)<(24*60*60*1000)){r.casier='';}}});
+}
+records[index].visites=(records[index].visites||[]); records[index].visites.push(entry); saveAll(); renderVisites(records[index].visites); showStatus('Visite enregistrée.');
+});
+
+$('btnExport').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='casiers_visites.json'; a.click(); URL.revokeObjectURL(url);});
+$('btnImport').addEventListener('click',()=>{ const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json'; inp.onchange=e=>{ const file=e.target.files[0]; if(!file) return; const fr=new FileReader(); fr.onload=()=>{try{const arr=JSON.parse(fr.result); if(!Array.isArray(arr)) throw new Error('Format invalide'); records=arr; index=records.length?0:-1; saveAll(); showCurrent(); showStatus('Import réussi.');}catch(err){showStatus('Import impossible: '+err.message,false);}}; fr.readAsText(file);}; inp.click();});
+$('btnReset').addEventListener('click',()=>{if(!confirm('Effacer toutes les données ?')) return; records=[]; index=-1; saveAll(); showCurrent(); showStatus('Réinitialisé.');});
+
+})();</script>
+</body>
+</html>
